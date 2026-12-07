@@ -1,4 +1,4 @@
-name: Storage test (MinIO)
+name: Storage test (S3)
 on:
   push:
     paths:
@@ -14,19 +14,21 @@ jobs:
   s3:
     runs-on: ubuntu-latest
     env:
-      STORAGE_ENDPOINT: http://127.0.0.1:9000
+      STORAGE_ENDPOINT: http://127.0.0.1:4566
       STORAGE_BUCKET: rio-bucket
       STORAGE_ACCESS_KEY: ${{ secrets.STORAGE_ACCESS_KEY }}
       STORAGE_SECRET_KEY: ${{ secrets.STORAGE_SECRET_KEY }}
       STORAGE_REGION: us-east-1
     steps:
       - uses: actions/checkout@v4
-      - name: Start MinIO (S3-compatible storage)
+      - name: Start LocalStack (S3-compatible storage)
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER="$STORAGE_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$STORAGE_SECRET_KEY" \
-            minio/minio server /data
-          sleep 8
+          docker run -d --name s3 -p 4566:4566 -e SERVICES=s3 localstack/localstack:3.8
+          for i in $(seq 1 30); do
+            curl -s http://127.0.0.1:4566/_localstack/health | grep -q '"s3": "\(available\|running\)"' && break
+            sleep 2
+          done
+          curl -s http://127.0.0.1:4566/_localstack/health
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
