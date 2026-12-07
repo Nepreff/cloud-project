@@ -13,7 +13,7 @@ def index():
 
 @app.get("/health")
 def health():
-    return jsonify(status="error")
+    return jsonify(status="ok")
 
 
 @app.get("/hello/<name>")
