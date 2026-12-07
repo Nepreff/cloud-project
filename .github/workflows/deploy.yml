@@ -1,0 +1,96 @@
+name: Deploy to Learning VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-learning-vm
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Test project
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m ruff check app.py tests
+          python -m pytest -q
+
+      # У меня нет публичной Linux-ВМ, поэтому "учебная ВМ" поднимается
+      # прямо на раннере: sshd с постоянным host key из секрета + Docker.
+      - name: Prepare learning VM (sshd on runner)
+        env:
+          VM_HOST_KEY: ${{ secrets.LAB_VM_HOST_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ ! -x /usr/sbin/sshd ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq openssh-server
+          fi
+          printf '%s\n' "$VM_HOST_KEY" | sudo tee /etc/ssh/lab12_host_key > /dev/null
+          sudo chmod 600 /etc/ssh/lab12_host_key
+          printf 'HostKey /etc/ssh/lab12_host_key\nPasswordAuthentication no\n' \
+            | sudo tee /etc/ssh/sshd_config.d/lab12.conf > /dev/null
+          chmod go-w ~
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > /tmp/lab12_key && chmod 600 /tmp/lab12_key
+          ssh-keygen -y -f /tmp/lab12_key >> ~/.ssh/authorized_keys && rm /tmp/lab12_key
+          chmod 600 ~/.ssh/authorized_keys
+          sudo mkdir -p /run/sshd
+          sudo systemctl restart ssh || sudo service ssh restart
+          docker compose version
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload project
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            'mkdir -p ~/cloud-project'
+          rsync -az --delete -e 'ssh -o BatchMode=yes' \
+            --exclude '.git/' --exclude '.github/' \
+            --exclude '.env' --exclude '.env.*' \
+            --exclude 'tests/' --exclude '.venv/' \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:~/cloud-project/"
+
+      - name: Deploy and smoke test
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            'cd ~/cloud-project && docker compose up -d --build &&
+             for i in $(seq 1 20); do
+               if curl -fsS http://127.0.0.1:5050/health; then
+                 echo; curl -fsS http://127.0.0.1:5050/; echo;
+                 exit 0;
+               fi;
+               sleep 2;
+             done;
+             docker compose logs --tail=40;
+             exit 1'
