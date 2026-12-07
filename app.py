@@ -12,7 +12,7 @@ def index():
     return f"{APP_NAME} is running in Docker! Version 2 (auto deploy)"
 
 
-@app.get("/health")
+@app.get("/healthz")
 def health():
     return jsonify(status="ok")
 
