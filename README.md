@@ -98,3 +98,23 @@ python -m pytest -q
 ```
 
 Статус проверок: https://github.com/Nepreff/cloud-project/actions/workflows/ci.yml
+
+## Сборка Docker-образа в GitHub Actions
+
+Workflow **Docker Image CI** (`.github/workflows/docker-build.yml`) запускается при `push`, `pull_request` и вручную.
+
+- собирает образ через Docker Buildx (`docker/build-push-action`, `push: false`, `load: true`), в реестр ничего не отправляется;
+- тег образа: `cloud-project-rio:ci-<номер запуска>`;
+- шаг *Inspect image* показывает образ и его размер;
+- *Smoke test* запускает контейнер и проверяет `GET /health` (ответ `{"status":"ok"}`);
+- для ускорения включен кэш слоев BuildKit (`cache-from/cache-to: type=gha`).
+
+Локально то же самое:
+
+```
+docker build -t cloud-project-rio:local .
+docker run -d -p 8080:5000 cloud-project-rio:local
+curl http://localhost:8080/health
+```
+
+**Типовая ошибка.** Если в Dockerfile опечатка в имени файла (например `COPY requirments.txt .`), шаг *Build image* падает с ошибкой `"/requirments.txt": not found`. В логе указана строка Dockerfile, где ошибка.
