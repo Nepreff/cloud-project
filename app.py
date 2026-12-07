@@ -4,6 +4,7 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 APP_NAME = os.getenv("APP_NAME", "Cloud project")
+VERSION = "1.0"
 
 
 @app.get("/")
@@ -14,6 +15,11 @@ def index():
 @app.get("/health")
 def health():
     return jsonify(status="ok")
+
+
+@app.get("/version")
+def version():
+    return jsonify(version=VERSION)
 
 
 @app.get("/hello/<name>")
