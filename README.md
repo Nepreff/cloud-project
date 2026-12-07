@@ -79,3 +79,22 @@ curl http://127.0.0.1:5000
 git status
 git pull
 ```
+
+## Автоматические проверки
+
+В проекте настроен CI на GitHub Actions (файл `.github/workflows/ci.yml`, workflow **Project CI**).
+
+Запускается при `push`, `pull_request` и вручную (`workflow_dispatch`). На runner `ubuntu-latest` для Python 3.11 и 3.12:
+1. ставятся зависимости из `requirements-dev.txt`;
+2. Ruff проверяет код (`ruff check app.py tests`);
+3. pytest запускает тесты из `tests/`.
+
+Локальная проверка перед push:
+
+```
+python -m pip install -r requirements-dev.txt
+python -m ruff check app.py tests
+python -m pytest -q
+```
+
+Статус проверок: https://github.com/Nepreff/cloud-project/actions/workflows/ci.yml
