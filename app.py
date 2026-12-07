@@ -1,15 +1,27 @@
 import os
-from flask import Flask
+
+from flask import Flask, jsonify
 
 app = Flask(__name__)
-
 APP_NAME = os.getenv("APP_NAME", "Cloud project")
 
 
-@app.route('/')
+@app.get("/")
 def index():
-    return f'{APP_NAME} is running in Docker!'
+    return f"{APP_NAME} is running in Docker!"
 
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+@app.get("/health")
+def health():
+    return jsonify(status="ok")
+
+
+@app.get("/hello/<name>")
+def hello(name):
+    if len(name) > 30:
+        return jsonify(error="name is too long"), 400
+    return jsonify(message=f"Hello, {name}!", app=APP_NAME)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
