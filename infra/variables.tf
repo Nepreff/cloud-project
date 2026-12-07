@@ -23,3 +23,9 @@ variable "replicas" {
     error_message = "Количество реплик должно быть от 1 до 5."
   }
 }
+
+variable "owner" {
+  description = "Условный идентификатор владельца"
+  type        = string
+  default     = "rio"
+}
