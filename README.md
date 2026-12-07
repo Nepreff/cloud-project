@@ -1,3 +1,19 @@
+
+## Настройка облачного хранилища
+
+Скрипт `storage/storage_demo.py` работает с S3-совместимым хранилищем (для проверки используется MinIO): создает bucket, загружает `uploads/matches.csv` с метаданными, выводит список объектов с префиксом `lab9/` и скачивает файл обратно.
+
+Нужные переменные (см. `.env.example`): `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_REGION`.
+
+Запуск:
+
+```
+cp .env.example .env    # заполнить свои значения
+pip install -r storage/requirements.txt
+python storage/storage_demo.py
+```
+
+Файл `.env` добавлен в `.gitignore`, публиковать его, ключи и пароли запрещено. В GitHub Actions ключи берутся из секретов репозитория (workflow **Storage test (MinIO)**).
 # cloud-project
 
 Учебный проект по дисциплине «Основы облачных технологий».
