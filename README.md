@@ -118,3 +118,27 @@ curl http://localhost:8080/health
 ```
 
 **Типовая ошибка.** Если в Dockerfile опечатка в имени файла (например `COPY requirments.txt .`), шаг *Build image* падает с ошибкой `"/requirments.txt": not found`. В логе указана строка Dockerfile, где ошибка.
+
+## Итоговый CI/CD-пайплайн (версия 1.0)
+
+Схема: код в GitHub -> **unit-tests** (pytest) и **iac-check** (Terraform fmt/init/validate) параллельно -> **k8s-smoke** (сборка образа `cloud-demo:final`, временный кластер kind, Deployment из `k8s/`, проверка `/health` и `/version`).
+
+k8s-smoke запускается только если оба первых задания прошли (`needs: [unit-tests, iac-check]`).
+
+Локальный запуск:
+
+```
+pip install -r requirements-dev.txt
+python -m pytest -q
+python app.py
+curl http://localhost:5000/health   # {"status": "ok"}
+curl http://localhost:5000/version  # {"version": "1.0"}
+```
+
+Каталоги:
+- `k8s/` - Deployment (3 реплики, readiness/liveness по `/health`) и Service типа ClusterIP;
+- `infra/` - Terraform-конфигурация (провайдер local, учебный ресурс).
+
+Ограничения: кластер kind временный и удаляется после запуска, это проверка, а не постоянное развёртывание. Встроенный сервер Flask только для учебного стенда.
+
+Workflow: https://github.com/Nepreff/cloud-project/actions/workflows/final-ci.yml

@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: cloud-demo:lab13
+          image: cloud-demo:final
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
