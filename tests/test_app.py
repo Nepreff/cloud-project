@@ -5,7 +5,7 @@ def test_home_page():
     client = app.test_client()
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Cloud project is running in Docker!" in response.data
+    assert b"Cloud project is running in Docker! Version 2" in response.data
 
 
 def test_health_endpoint():

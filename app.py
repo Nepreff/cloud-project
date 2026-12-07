@@ -9,7 +9,7 @@ VERSION = "1.0"
 
 @app.get("/")
 def index():
-    return f"{APP_NAME} is running in Docker!"
+    return f"{APP_NAME} is running in Docker! Version 2 (auto deploy)"
 
 
 @app.get("/health")
